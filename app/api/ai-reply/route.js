@@ -7,18 +7,18 @@ export async function POST(req) {
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
-      return NextResponse.json({ error: 'Gemini API Key missing' }, { status: 500 });
+      return NextResponse.json({ error: 'GEMINI_API_KEY is missing' }, { status: 500 });
     }
 
     const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-3.5-flash-lite' });
 
-    const prompt = `You are a helpful, polite customer support & sales assistant for an e-commerce business in Bangladesh.
+    const prompt = `You are a polite, smart e-commerce sales assistant for a Bangladeshi online shop.
 Customer Name: ${customerName}
-Channel: ${channel}
+Platform: ${channel}
 Customer Message: "${message}"
 
-Write a short, friendly, and persuasive reply in the same language the customer used (Bangla, Banglish, or English) to help them complete their order. Keep it under 3 sentences.`;
+Write a short, helpful, persuasive reply in the exact same language the customer used (Bengali, English, or Banglish). Keep it friendly, ask for their delivery address/phone if they want to order, and do not add extra explanations.`;
 
     const result = await model.generateContent(prompt);
     const reply = result.response.text();
@@ -27,4 +27,4 @@ Write a short, friendly, and persuasive reply in the same language the customer 
   } catch (error) {
     return NextResponse.json({ error: error.message || 'AI failed' }, { status: 500 });
   }
-}
+      }
