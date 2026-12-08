@@ -1,37 +1,69 @@
 'use client';
 
-import { Sparkles, MessageSquare, FileText, BarChart3, Check, ArrowRight, ShieldCheck } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Sparkles, MessageSquare, FileText, BarChart3, Check, ArrowRight, ShieldCheck, Clock } from 'lucide-react';
 
 export default function LandingPage({ onGetStarted }) {
+  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+
+  useEffect(() => {
+    const getTargetDate = () => {
+      const now = new Date();
+      let year = now.getFullYear();
+      let target = new Date(`${year}-11-11T23:59:59+06:00`);
+      if (now > target) {
+        target = new Date(`${year + 1}-11-11T23:59:59+06:00`);
+      }
+      return target;
+    };
+
+    const targetDate = getTargetDate();
+    const timer = setInterval(() => {
+      const diff = targetDate - new Date();
+      if (diff > 0) {
+        setTimeLeft({
+          days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+          hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+          minutes: Math.floor((diff / 1000 / 60) % 60),
+          seconds: Math.floor((diff / 1000) % 60),
+        });
+      }
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
+
   return (
     <div className="min-h-screen bg-white text-slate-900 selection:bg-emerald-100 selection:text-emerald-900">
-      {/* Minimal 11.11 Top Strip */}
       <div className="bg-emerald-950 text-emerald-50 text-xs sm:text-sm py-2.5 px-4 text-center font-medium">
-        <span className="inline-flex items-center gap-2 flex-wrap justify-center">
-          <span className="bg-emerald-500 text-emerald-950 text-[11px] font-extrabold px-2 py-0.5 rounded">11.11 SPECIAL</span>
-          <span>প্রথম ১১১ জন শপ মালিকের জন্য Growth Plan মাত্র <strong>৳১১১/মাস</strong> ও ১১ জনের জন্য Lifetime <strong>৳১,১১১</strong>!</span>
+        <div className="max-w-5xl mx-auto flex items-center justify-center gap-2.5 flex-wrap">
+          <span className="bg-emerald-500 text-emerald-950 text-[11px] font-extrabold px-2 py-0.5 rounded">11.11 MEGA OFFER</span>
+          <span>মাত্র <strong>১১টি Lifetime স্লট</strong> ও ১১১টি Growth স্লট!</span>
+          <span className="inline-flex items-center gap-1 bg-emerald-900 border border-emerald-700 text-emerald-200 px-2.5 py-0.5 rounded-md font-mono text-xs">
+            <Clock className="w-3 h-3 text-emerald-400" />
+            {String(timeLeft.days).padStart(2, '0')}d : {String(timeLeft.hours).padStart(2, '0')}h : {String(timeLeft.minutes).padStart(2, '0')}m : {String(timeLeft.seconds).padStart(2, '0')}s
+          </span>
           <button onClick={onGetStarted} className="underline text-emerald-300 hover:text-white font-semibold">
             অফারটি নিন →
           </button>
-        </span>
+        </div>
       </div>
 
-      {/* Ultra-Clean Navbar */}
       <header className="border-b border-slate-100 sticky top-0 bg-white/95 backdrop-blur z-20">
-        <div className="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-2.5 font-extrabold text-xl tracking-tight text-slate-900">
-            <span className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center">
+        <div className="max-w-5xl mx-auto px-4 py-3.5 flex justify-between items-center gap-2">
+          <div className="flex items-center gap-2 font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 whitespace-nowrap">
+            <span className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
               <Sparkles className="w-4 h-4" />
             </span>
             OmniFlow <span className="text-emerald-600">AI</span>
           </div>
-          <div className="flex items-center gap-3">
-            <button onClick={onGetStarted} className="text-sm font-medium text-slate-600 hover:text-emerald-700 px-3 py-1.5">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button onClick={onGetStarted} className="text-xs sm:text-sm font-medium text-slate-600 hover:text-emerald-700 px-2.5 py-1.5 whitespace-nowrap">
               Sign In
             </button>
             <button
               onClick={onGetStarted}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg transition whitespace-nowrap"
             >
               ফ্রিতে শুরু করুন
             </button>
@@ -39,8 +71,7 @@ export default function LandingPage({ onGetStarted }) {
         </div>
       </header>
 
-      {/* Clean Hero Section */}
-      <section className="max-w-4xl mx-auto px-4 pt-16 pb-12 text-center">
+      <section className="max-w-4xl mx-auto px-4 pt-14 pb-12 text-center">
         <div className="inline-flex items-center gap-1.5 border border-emerald-200 bg-emerald-50/70 text-emerald-800 text-xs font-semibold px-3.5 py-1.5 rounded-full mb-6">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
           অনলাইন শপ ও F-Commerce ব্যবসার স্মার্ট অপারেটিং সিস্টেম
@@ -67,7 +98,6 @@ export default function LandingPage({ onGetStarted }) {
         </div>
       </section>
 
-      {/* Minimalist 3-Column Value Grid */}
       <section className="max-w-5xl mx-auto px-4 py-10">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="p-6 rounded-2xl border border-slate-100 bg-white shadow-sm hover:border-emerald-200 transition">
@@ -102,18 +132,16 @@ export default function LandingPage({ onGetStarted }) {
         </div>
       </section>
 
-      {/* Clean 11.11 Pricing Cards */}
       <section id="pricing" className="max-w-5xl mx-auto px-4 py-14 border-t border-slate-100">
         <div className="text-center mb-10">
           <span className="text-xs font-bold tracking-wider uppercase text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
-            11.11 Mega Offer
+            11.11 Mega Campaign
           </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">স্বচ্ছ ও সাশ্রয়ী প্রাইসিং প্ল্যান</h2>
           <p className="text-slate-500 text-sm mt-2">শুরুতে কোনো পেমেন্ট ছাড়াই চিরকাল ফ্রি প্ল্যান ব্যবহার করে দেখুন</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Free Forever */}
           <div className="border border-slate-200 rounded-2xl p-6 flex flex-col justify-between bg-white">
             <div>
               <span className="text-xs font-bold text-slate-400">FREE FOREVER</span>
@@ -130,7 +158,6 @@ export default function LandingPage({ onGetStarted }) {
             </button>
           </div>
 
-          {/* 11.11 Growth Offer */}
           <div className="border-2 border-emerald-600 rounded-2xl p-6 flex flex-col justify-between bg-white relative shadow-sm">
             <span className="absolute -top-3 right-4 bg-emerald-600 text-white text-[11px] font-bold px-3 py-0.5 rounded-full">
               প্রথম ১১১ জনের জন্য
@@ -142,7 +169,7 @@ export default function LandingPage({ onGetStarted }) {
               </div>
               <p className="text-xs text-slate-500 mt-2">দিনে মাত্র সাড়ে ৩ টাকায় পুরো দোকানের হিসাব</p>
               <ul className="mt-6 space-y-3 text-sm text-slate-700">
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> আনলিমিটেড অর্ডার ও PDF ইনভয়েস</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> আনলিমিটেড অর্ডার ও PDF ইনভয়েস</li>
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> আনলিমিটেড Gemini AI অটো-রিপ্লাই</li>
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> প্রোডাক্ট ক্যাটালগ ও স্টক ম্যানেজমেন্ট</li>
               </ul>
@@ -152,7 +179,6 @@ export default function LandingPage({ onGetStarted }) {
             </button>
           </div>
 
-          {/* 11.11 Lifetime Deal */}
           <div className="border border-emerald-950 rounded-2xl p-6 flex flex-col justify-between bg-emerald-950 text-white relative">
             <span className="absolute -top-3 right-4 bg-emerald-400 text-emerald-950 text-[11px] font-extrabold px-3 py-0.5 rounded-full">
               মাত্র ১১টি স্লট বাকি
@@ -176,7 +202,6 @@ export default function LandingPage({ onGetStarted }) {
         </div>
       </section>
 
-      {/* Clean Minimal Footer */}
       <footer className="border-t border-slate-100 py-8 text-center text-xs text-slate-400">
         © {new Date().getFullYear()} OmniFlow AI. Built for Modern E-Commerce & F-Commerce Businesses.
       </footer>
