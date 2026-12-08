@@ -95,6 +95,9 @@ export default function PublicShopPage() {
               <h1 className="font-bold text-base">{shop.shop_name || 'AI শপ অ্যাসিস্ট্যান্ট'}</h1>
               <p className="text-xs text-emerald-100">{shop.shop_phone ? `হটলাইন: ${shop.shop_phone}` : 'তাৎক্ষণিক দাম, স্টক ও অর্ডার'}</p>
             </div>
+              <a href="/track" target="_blank" className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs px-2.5 py-1.5 rounded-lg font-medium shrink-0">
+              অর্ডার ট্র্যাক
+            </a>
           </div>
           {/* Navigation Tabs */}
           <div className="grid grid-cols-3 gap-1.5 mt-3 bg-emerald-700/50 p-1 rounded-xl text-xs font-semibold">
