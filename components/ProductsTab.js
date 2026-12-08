@@ -9,10 +9,12 @@ export default function ProductsTab({ userId }) {
   const [loading, setLoading] = useState(false);
   const [savingShop, setSavingShop] = useState(false);
   const [copied, setCopied] = useState(false);
-
-  const shopUrl = typeof window !== 'undefined' ? `${window.location.origin}/shop/${userId}` : '';
+  const [shopUrl, setShopUrl] = useState('');
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && userId) {
+      setShopUrl(`${window.location.origin}/shop/${userId}`);
+    }
     if (userId) {
       fetchProducts();
       fetchShopSettings();
@@ -20,8 +22,21 @@ export default function ProductsTab({ userId }) {
   }, [userId]);
 
   async function fetchShopSettings() {
-    const { data } = await supabase.from('profiles').select('shop_name, shop_phone, delivery_inside, delivery_outside').eq('id', userId).single();
-    if (data) setShop(data);
+    try {
+      const { data } = await supabase
+        .from('profiles')
+        .select('shop_name, shop_phone, delivery_inside, delivery_outside')
+        .eq('id', userId)
+        .maybeSingle();
+      if (data) {
+        setShop({
+          shop_name: data.shop_name || '',
+          shop_phone: data.shop_phone || '',
+          delivery_inside: data.delivery_inside ?? 70,
+          delivery_outside: data.delivery_outside ?? 130
+        });
+      }
+    } catch (e) {}
   }
 
   async function saveShopSettings(e) {
@@ -30,16 +45,22 @@ export default function ProductsTab({ userId }) {
     await supabase.from('profiles').update({
       shop_name: shop.shop_name,
       shop_phone: shop.shop_phone,
-      delivery_inside: Number(shop.delivery_inside),
-      delivery_outside: Number(shop.delivery_outside)
+      delivery_inside: Number(shop.delivery_inside || 0),
+      delivery_outside: Number(shop.delivery_outside || 0)
     }).eq('id', userId);
     setSavingShop(false);
     alert('শপ সেটিংস সেভ হয়েছে!');
   }
 
   async function fetchProducts() {
-    const { data } = await supabase.from('products').select('*').eq('user_id', userId).order('created_at', { ascending: false });
-    if (data) setProducts(data);
+    try {
+      const { data } = await supabase
+        .from('products')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+      if (Array.isArray(data)) setProducts(data);
+    } catch (e) {}
   }
 
   async function handleAdd(e) {
@@ -66,6 +87,7 @@ export default function ProductsTab({ userId }) {
   }
 
   function copyLink() {
+    if (!shopUrl) return;
     navigator.clipboard.writeText(shopUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -77,7 +99,7 @@ export default function ProductsTab({ userId }) {
       <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-xl flex flex-col sm:flex-row justify-between items-center gap-3">
         <div>
           <h3 className="font-semibold text-emerald-900 text-sm">আপনার পাবলিক AI শপ লিংক</h3>
-          <p className="text-xs text-emerald-700 break-all">{shopUrl}</p>
+          <p className="text-xs text-emerald-700 break-all">{shopUrl || 'লিংক লোড হচ্ছে...'}</p>
         </div>
         <button onClick={copyLink} className="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium shrink-0">
           {copied ? 'কপি হয়েছে!' : 'লিংক কপি করুন'}
@@ -91,27 +113,27 @@ export default function ProductsTab({ userId }) {
           <input
             required
             placeholder="আপনার দোকানের নাম (যেমন: Dhaka Fashion)"
-            value={shop.shop_name || ''}
+            value={shop.shop_name}
             onChange={(e) => setShop({ ...shop, shop_name: e.target.value })}
             className="border p-2.5 rounded-lg text-sm"
           />
           <input
             placeholder="হটলাইন নম্বর (017...)"
-            value={shop.shop_phone || ''}
+            value={shop.shop_phone}
             onChange={(e) => setShop({ ...shop, shop_phone: e.target.value })}
             className="border p-2.5 rounded-lg text-sm"
           />
           <input
             type="number"
             placeholder="ঢাকার ভেতরে ডেলিভারি চার্জ (৳)"
-            value={shop.delivery_inside ?? 70}
+            value={shop.delivery_inside}
             onChange={(e) => setShop({ ...shop, delivery_inside: e.target.value })}
             className="border p-2.5 rounded-lg text-sm"
           />
           <input
             type="number"
             placeholder="ঢাকার বাইরে ডেলিভারি চার্জ (৳)"
-            value={shop.delivery_outside ?? 130}
+            value={shop.delivery_outside}
             onChange={(e) => setShop({ ...shop, delivery_outside: e.target.value })}
             className="border p-2.5 rounded-lg text-sm"
           />
@@ -158,4 +180,5 @@ export default function ProductsTab({ userId }) {
       </div>
     </div>
   );
-        }
+          }
+    
