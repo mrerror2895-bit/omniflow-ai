@@ -17,7 +17,7 @@ export default function PublicShopPage({ params }) {
   useEffect(() => {
     async function loadShopData() {
       const [{ data: shopData }, { data: prodData }] = await Promise.all([
-        supabase.from('profiles').select('shop_name, shop_phone, delivery_inside, delivery_outside').eq('id', userId).single(),
+        supabase.from('profiles').select('shop_name, shop_phone, delivery_inside, delivery_outside').eq('id', userId).maybeSingle(),
         supabase.from('products').select('*').eq('user_id', userId)
       ]);
       if (shopData) setShop(shopData);
