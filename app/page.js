@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { generateInvoicePDF } from '../utils/invoiceGenerator';
 import LandingPage from '../components/LandingPage';
 import ProductsTab from '../components/ProductsTab';
+import BillingTab from '../components/BillingTab';
 import {
   MessageSquare, ShoppingBag, BarChart3, FileText, Sparkles,
   Plus, LogOut, Send, ArrowLeft
@@ -221,7 +222,7 @@ export default function OmniFlowDashboard() {
       </header>
 
       <div className="max-w-5xl mx-auto p-4">
-        <div className="grid grid-cols-4 gap-2 bg-white p-1.5 rounded-xl border border-slate-200 mb-6">
+        <div className="grid grid-cols-5 gap-2 bg-white p-1.5 rounded-xl border border-slate-200 mb-6">
           <button
             onClick={() => setActiveTab('crm')}
             className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition ${
@@ -253,6 +254,14 @@ export default function OmniFlowDashboard() {
             }`}
           >
             Products
+          </button>
+                        <button
+            onClick={() => setActiveTab('billing')}
+            className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition ${
+              activeTab === 'billing' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            Billing
           </button>
         </div>
 
@@ -452,7 +461,8 @@ export default function OmniFlowDashboard() {
             </div>
           </div>
         )}
-        {activeTab === 'products' && <ProductsTab userId={user.id} />}                    
+        {activeTab === 'products' && <ProductsTab userId={user.id} />}  
+                  {activeTab === 'billing' && <BillingTab user={user} />}
      </div>
     </div>
   );
