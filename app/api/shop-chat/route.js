@@ -43,12 +43,32 @@ export async function POST(req) {
         status: 'pending'
       }]);
 
+      // অটো-স্টক কমানো
+      const matchedProduct = products?.find(p => p.name === customerInfo.productName);
+      if (matchedProduct) {
+        await supabase.rpc('reduce_product_stock', {
+          target_product_id: matchedProduct.id,
+          order_qty: Number(customerInfo.qty)
+        });
+      }
+
       return NextResponse.json({
         reply: `ধন্যবাদ ${customerInfo.name}! আপনার অর্ডারটি (${orderNum}) সফলভাবে গ্রহণ করা হয়েছে। শীঘ্রই আমাদের প্রতিনিধি যোগাযোগ করবেন।`
       });
     }
 
-    // ৩. Gemini SDK দিয়ে উত্তর তৈরি (আপনার ai-reply/route.js এর মতোই)
+    // ৩. ক্রেডিট চেক ও ১ ক্রেডিট কমানো
+    const { data: hasCredit } = await supabase.rpc('use_ai_credit', {
+      target_user_id: shopId
+    });
+
+    if (!hasCredit) {
+      return NextResponse.json({
+        reply: 'দুঃখিত, এই শপটির AI অ্যাসিস্ট্যান্টের ফ্রি ক্রেডিট শেষ হয়ে গেছে। অনুগ্রহ করে সরাসরি পেজে যোগাযোগ করুন।'
+      });
+    }
+
+    // ৪. Gemini SDK দিয়ে উত্তর তৈরি
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return NextResponse.json({ reply: 'API Key কনফিগার করা নেই।' }, { status: 500 });
@@ -77,4 +97,4 @@ ${productListText}
     return NextResponse.json({ reply: 'সার্ভারে সমস্যা হয়েছে, আবার চেষ্টা করুন।' }, { status: 500 });
   }
       }
-  
+    
