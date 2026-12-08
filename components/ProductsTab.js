@@ -4,22 +4,41 @@ import { supabase } from '../lib/supabase';
 
 export default function ProductsTab({ userId }) {
   const [products, setProducts] = useState([]);
-  const [form, setForm] = useState({ name: '', price: '', stock: '', description: '' });
+  const [shop, setShop] = useState({ shop_name: '', shop_phone: '', delivery_inside: 70, delivery_outside: 130 });
+  const [form, setForm] = useState({ name: '', price: '', stock: '', image_url: '', description: '' });
   const [loading, setLoading] = useState(false);
+  const [savingShop, setSavingShop] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const shopUrl = typeof window !== 'undefined' ? `${window.location.origin}/shop/${userId}` : '';
 
   useEffect(() => {
-    if (userId) fetchProducts();
+    if (userId) {
+      fetchProducts();
+      fetchShopSettings();
+    }
   }, [userId]);
 
+  async function fetchShopSettings() {
+    const { data } = await supabase.from('profiles').select('shop_name, shop_phone, delivery_inside, delivery_outside').eq('id', userId).single();
+    if (data) setShop(data);
+  }
+
+  async function saveShopSettings(e) {
+    e.preventDefault();
+    setSavingShop(true);
+    await supabase.from('profiles').update({
+      shop_name: shop.shop_name,
+      shop_phone: shop.shop_phone,
+      delivery_inside: Number(shop.delivery_inside),
+      delivery_outside: Number(shop.delivery_outside)
+    }).eq('id', userId);
+    setSavingShop(false);
+    alert('শপ সেটিংস সেভ হয়েছে!');
+  }
+
   async function fetchProducts() {
-    const { data } = await supabase
-      .from('products')
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
+    const { data } = await supabase.from('products').select('*').eq('user_id', userId).order('created_at', { ascending: false });
     if (data) setProducts(data);
   }
 
@@ -31,10 +50,11 @@ export default function ProductsTab({ userId }) {
       name: form.name,
       price: Number(form.price),
       stock: Number(form.stock),
+      image_url: form.image_url,
       description: form.description
     }]);
     if (!error) {
-      setForm({ name: '', price: '', stock: '', description: '' });
+      setForm({ name: '', price: '', stock: '', image_url: '', description: '' });
       fetchProducts();
     }
     setLoading(false);
@@ -59,84 +79,83 @@ export default function ProductsTab({ userId }) {
           <h3 className="font-semibold text-emerald-900 text-sm">আপনার পাবলিক AI শপ লিংক</h3>
           <p className="text-xs text-emerald-700 break-all">{shopUrl}</p>
         </div>
-        <button
-          onClick={copyLink}
-          className="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-emerald-700 shrink-0"
-        >
+        <button onClick={copyLink} className="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium shrink-0">
           {copied ? 'কপি হয়েছে!' : 'লিংক কপি করুন'}
         </button>
       </div>
 
-      {/* Add Product Form */}
-      <form onSubmit={handleAdd} className="bg-white p-5 rounded-xl border border-gray-200 space-y-4">
-        <h3 className="font-bold text-gray-800">নতুন পণ্য যোগ করুন</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {/* Shop Branding & Delivery Settings */}
+      <form onSubmit={saveShopSettings} className="bg-white p-5 rounded-xl border border-gray-200 space-y-3">
+        <h3 className="font-bold text-gray-800 text-sm">শপ ব্র্যান্ডিং ও ডেলিভারি চার্জ সেটিংস</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input
             required
-            placeholder="পণ্যের নাম"
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            placeholder="আপনার দোকানের নাম (যেমন: Dhaka Fashion)"
+            value={shop.shop_name || ''}
+            onChange={(e) => setShop({ ...shop, shop_name: e.target.value })}
             className="border p-2.5 rounded-lg text-sm"
           />
           <input
-            required
-            type="number"
-            placeholder="দাম (BDT)"
-            value={form.price}
-            onChange={(e) => setForm({ ...form, price: e.target.value })}
+            placeholder="হটলাইন নম্বর (017...)"
+            value={shop.shop_phone || ''}
+            onChange={(e) => setShop({ ...shop, shop_phone: e.target.value })}
             className="border p-2.5 rounded-lg text-sm"
           />
           <input
-            required
             type="number"
-            placeholder="স্টক সংখ্যা"
-            value={form.stock}
-            onChange={(e) => setForm({ ...form, stock: e.target.value })}
+            placeholder="ঢাকার ভেতরে ডেলিভারি চার্জ (৳)"
+            value={shop.delivery_inside ?? 70}
+            onChange={(e) => setShop({ ...shop, delivery_inside: e.target.value })}
+            className="border p-2.5 rounded-lg text-sm"
+          />
+          <input
+            type="number"
+            placeholder="ঢাকার বাইরে ডেলিভারি চার্জ (৳)"
+            value={shop.delivery_outside ?? 130}
+            onChange={(e) => setShop({ ...shop, delivery_outside: e.target.value })}
             className="border p-2.5 rounded-lg text-sm"
           />
         </div>
-        <textarea
-          placeholder="পণ্যের সংক্ষিপ্ত বিবরণ (সাইজ, কালার, ডেলিভারি চার্জ ইত্যাদি)"
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-          className="border p-2.5 rounded-lg text-sm w-full"
-          rows="2"
-        />
-        <button
-          disabled={loading}
-          className="bg-emerald-600 text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-emerald-700"
-        >
+        <button disabled={savingShop} className="bg-slate-800 text-white px-4 py-2 rounded-lg text-xs font-semibold">
+          {savingShop ? 'সেভ হচ্ছে...' : 'শপ তথ্য সেভ করুন'}
+        </button>
+      </form>
+
+      {/* Add Product Form */}
+      <form onSubmit={handleAdd} className="bg-white p-5 rounded-xl border border-gray-200 space-y-3">
+        <h3 className="font-bold text-gray-800 text-sm">নতুন পণ্য যোগ করুন</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input required placeholder="পণ্যের নাম" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="border p-2.5 rounded-lg text-sm" />
+          <input required type="number" placeholder="দাম (BDT)" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="border p-2.5 rounded-lg text-sm" />
+          <input required type="number" placeholder="স্টক সংখ্যা" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="border p-2.5 rounded-lg text-sm" />
+        </div>
+        <input placeholder="পণ্যের ছবির লিংক / Image URL (ঐচ্ছিক)" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} className="border p-2.5 rounded-lg text-sm w-full" />
+        <textarea placeholder="পণ্যের সংক্ষিপ্ত বিবরণ" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="border p-2.5 rounded-lg text-sm w-full" rows="2" />
+        <button disabled={loading} className="bg-emerald-600 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
           {loading ? 'সেভ হচ্ছে...' : 'পণ্য সেভ করুন'}
         </button>
       </form>
 
       {/* Product List */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-        <div className="p-4 border-b font-bold text-gray-800">পণ্য তালিকা ({products.length})</div>
+        <div className="p-4 border-b font-bold text-gray-800 text-sm">পণ্য তালিকা ({products.length})</div>
         <div className="divide-y">
           {products.map((p) => (
-            <div key={p.id} className="p-4 flex justify-between items-center">
-              <div>
-                <h4 className="font-semibold text-gray-900">{p.name}</h4>
-                <p className="text-xs text-gray-500">{p.description}</p>
-                <div className="text-xs font-medium text-emerald-700 mt-1">
-                  দাম: ৳{p.price} | স্টক: {p.stock}টি
+            <div key={p.id} className="p-4 flex justify-between items-center gap-3">
+              <div className="flex items-center gap-3">
+                {p.image_url && <img src={p.image_url} alt={p.name} className="w-12 h-12 rounded-lg object-cover border" />}
+                <div>
+                  <h4 className="font-semibold text-gray-900 text-sm">{p.name}</h4>
+                  <p className="text-xs text-gray-500">{p.description}</p>
+                  <div className="text-xs font-medium text-emerald-700 mt-1">দাম: ৳{p.price} | স্টক: {p.stock}টি</div>
                 </div>
               </div>
-              <button
-                onClick={() => handleDelete(p.id)}
-                className="text-red-500 text-xs hover:underline"
-              >
-                ডিলিট
-              </button>
+              <button onClick={() => handleDelete(p.id)} className="text-red-500 text-xs hover:underline">ডিলিট</button>
             </div>
           ))}
-          {products.length === 0 && (
-            <p className="p-4 text-sm text-gray-500 text-center">এখনো কোনো পণ্য যোগ করা হয়নি।</p>
-          )}
+          {products.length === 0 && <p className="p-4 text-sm text-gray-500 text-center">এখনো কোনো পণ্য যোগ করা হয়নি।</p>}
         </div>
       </div>
     </div>
   );
-                                    }
-    
+        }
