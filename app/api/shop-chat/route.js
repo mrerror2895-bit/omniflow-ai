@@ -11,26 +11,33 @@ export async function POST(req) {
   try {
     const { shopId, messages, customerInfo } = await req.json();
 
-    // ১. শপ মালিকের প্রোডাক্ট আনা
-    const { data: products } = await supabase
-      .from('products')
-      .select('id, name, price, stock, description')
-      .eq('user_id', shopId);
+    // ১. শপ তথ্য ও প্রোডাক্ট আনা
+    const [{ data: shop }, { data: products }] = await Promise.all([
+      supabase.from('profiles').select('shop_name, shop_phone, delivery_inside, delivery_outside').eq('id', shopId).single(),
+      supabase.from('products').select('id, name, price, stock, description').eq('user_id', shopId)
+    ]);
+
+    const shopName = shop?.shop_name || 'আমাদের অনলাইন শপ';
+    const insideCharge = shop?.delivery_inside ?? 70;
+    const outsideCharge = shop?.delivery_outside ?? 130;
 
     const productListText = products?.length
       ? products.map(p => `- ${p.name}: দাম ৳${p.price}, স্টক ${p.stock}টি (${p.description || ''})`).join('\n')
       : 'কোনো পণ্য পাওয়া যায়নি।';
 
-    // ২. কাস্টমার সরাসরি অর্ডার ফর্ম সাবমিট করলে
+    // ২. কাস্টমার অর্ডার সাবমিট করলে
     if (customerInfo?.isOrder) {
       const orderNum = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
-      
+      const deliveryCharge = customerInfo.area === 'inside' ? Number(insideCharge) : Number(outsideCharge);
+      const subTotal = Number(customerInfo.price) * Number(customerInfo.qty);
+      const grandTotal = subTotal + deliveryCharge;
+
       await supabase.from('customers').insert([{
         user_id: shopId,
         name: customerInfo.name,
         phone: customerInfo.phone,
         channel: 'Web Shop',
-        last_message: `অর্ডার: ${customerInfo.productName} (${customerInfo.qty}টি) - ঠিকানা: ${customerInfo.address}`,
+        last_message: `অর্ডার (${orderNum}): ${customerInfo.productName} (${customerInfo.qty}টি) | মোট: ৳${grandTotal} | ঠিকানা: ${customerInfo.address}`,
         ai_suggested_reply: 'অর্ডার কনফার্ম করা হয়েছে'
       }]);
 
@@ -38,12 +45,11 @@ export async function POST(req) {
         user_id: shopId,
         order_number: orderNum,
         customer_name: customerInfo.name,
-        items: [{ name: customerInfo.productName, qty: customerInfo.qty, price: customerInfo.price }],
-        total_amount: Number(customerInfo.price) * Number(customerInfo.qty),
+        items: [{ name: customerInfo.productName, qty: customerInfo.qty, price: customerInfo.price, delivery: deliveryCharge }],
+        total_amount: grandTotal,
         status: 'pending'
       }]);
 
-      // অটো-স্টক কমানো
       const matchedProduct = products?.find(p => p.name === customerInfo.productName);
       if (matchedProduct) {
         await supabase.rpc('reduce_product_stock', {
@@ -53,48 +59,39 @@ export async function POST(req) {
       }
 
       return NextResponse.json({
-        reply: `ধন্যবাদ ${customerInfo.name}! আপনার অর্ডারটি (${orderNum}) সফলভাবে গ্রহণ করা হয়েছে। শীঘ্রই আমাদের প্রতিনিধি যোগাযোগ করবেন।`
+        reply: `ধন্যবাদ ${customerInfo.name}! "${shopName}"-এ আপনার অর্ডারটি (${orderNum}) গৃহীত হয়েছে। ডেলিভারি চার্জসহ সর্বমোট বিল: ৳${grandTotal}।`
       });
     }
 
-    // ৩. ক্রেডিট চেক ও ১ ক্রেডিট কমানো
-    const { data: hasCredit } = await supabase.rpc('use_ai_credit', {
-      target_user_id: shopId
-    });
-
+    // ৩. ক্রেডিট চেক ও কমানো
+    const { data: hasCredit } = await supabase.rpc('use_ai_credit', { target_user_id: shopId });
     if (!hasCredit) {
       return NextResponse.json({
-        reply: 'দুঃখিত, এই শপটির AI অ্যাসিস্ট্যান্টের ফ্রি ক্রেডিট শেষ হয়ে গেছে। অনুগ্রহ করে সরাসরি পেজে যোগাযোগ করুন।'
+        reply: `দুঃখিত, ${shopName}-এর AI অ্যাসিস্ট্যান্টের ক্রেডিট শেষ হয়ে গেছে। অনুগ্রহ করে সরাসরি কল করুন: ${shop?.shop_phone || 'পেজে ইনবক্স করুন'}`
       });
     }
 
-    // ৪. Gemini SDK দিয়ে উত্তর তৈরি
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      return NextResponse.json({ reply: 'API Key কনফিগার করা নেই।' }, { status: 500 });
-    }
-
-    const genAI = new GoogleGenerativeAI(apiKey);
+    // ৪. Gemini AI দিয়ে উত্তর তৈরি
+    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
     const model = genAI.getGenerativeModel({ model: 'gemini-3.5-flash-lite' });
 
-    const systemPrompt = `তুমি একটি অনলাইন শপের স্মার্ট সেলস অ্যাসিস্ট্যান্ট। 
-নিচের পণ্যের তালিকা দেখে কাস্টমারের প্রশ্নের উত্তর দাও (বাংলা, ইংলিশ বা বাংলিশ—কাস্টমার যে ভাষায় লিখবে সেই ভাষায়):
+    const systemPrompt = `তুমি "${shopName}" নামক অনলাইন শপের স্মার্ট সেলস অ্যাসিস্ট্যান্ট। হটলাইন: ${shop?.shop_phone || 'নেই'}।
+ডেলিভারি চার্জ: ঢাকার ভেতরে ৳${insideCharge} এবং ঢাকার বাইরে ৳${outsideCharge}।
+
+পণ্যের তালিকা:
 ${productListText}
 
 নিয়মাবলি:
-- পণ্যের আসল দাম ও স্টক দেখে সঠিক তথ্য দাও। স্টক ০ হলে জানাও যে এটি স্টক আউট।
-- কাস্টমার অর্ডার করতে চাইলে তাকে চ্যাট বক্সের উপরে থাকা "অর্ডার করুন" বাটনে ক্লিক করে নাম, ফোন ও ঠিকানা দিতে বলো।
-- উত্তর সংক্ষিপ্ত, ভদ্র ও সেলস-ফ্রেন্ডলি রাখো।`;
+- কাস্টমার যে ভাষায় (বাংলা/ইংলিশ/বাংলিশ) প্রশ্ন করবে, সেই ভাষায় উত্তর দাও।
+- পণ্যের আসল দাম, স্টক ও ডেলিভারি চার্জ সঠিকভাবে জানাও।
+- অর্ডার করতে চাইলে উপরে থাকা "পণ্যসমূহ" বা "অর্ডার করুন" বাটনে ক্লিক করতে বলো।`;
 
     const conversation = messages.map(m => `${m.role === 'user' ? 'Customer' : 'Assistant'}: ${m.text}`).join('\n');
-    const prompt = `${systemPrompt}\n\n${conversation}\nAssistant:`;
+    const result = await model.generateContent(`${systemPrompt}\n\n${conversation}\nAssistant:`);
 
-    const result = await model.generateContent(prompt);
-    const reply = result.response.text();
-
-    return NextResponse.json({ reply });
+    return NextResponse.json({ reply: result.response.text() });
   } catch (error) {
     return NextResponse.json({ reply: 'সার্ভারে সমস্যা হয়েছে, আবার চেষ্টা করুন।' }, { status: 500 });
   }
       }
-    
+      
