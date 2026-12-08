@@ -1,11 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { supabase } from '../lib/supabase';
 import { Sparkles, MessageSquare, FileText, BarChart3, Check, ArrowRight, ShieldCheck, Clock } from 'lucide-react';
 
 export default function LandingPage({ onGetStarted }) {
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-
+  const [slots, setSlots] = useState({ lifetime: 11, growth: 111 });
+ 
   useEffect(() => {
         const getTargetDate = () => {
       return new Date('2026-12-11T23:59:59+06:00');
@@ -26,13 +28,18 @@ export default function LandingPage({ onGetStarted }) {
 
     return () => clearInterval(timer);
   }, []);
-
+  useEffect(() => {
+    supabase.rpc('get_remaining_slots').then(({ data }) => {
+      if (data) setSlots(data);
+    });
+  }, []);
+    
   return (
     <div className="min-h-screen bg-white text-slate-900 selection:bg-emerald-100 selection:text-emerald-900">
       <div className="bg-emerald-950 text-emerald-50 text-xs sm:text-sm py-2.5 px-4 text-center font-medium">
         <div className="max-w-5xl mx-auto flex items-center justify-center gap-2.5 flex-wrap">
           <span className="bg-emerald-500 text-emerald-950 text-[11px] font-extrabold px-2 py-0.5 rounded">11.11 MEGA OFFER</span>
-          <span>মাত্র <strong>১১টি Lifetime স্লট</strong> ও ১১১টি Growth স্লট!</span>
+                    <span>বাকি আছে মাত্র <strong>{slots.lifetime}টি Lifetime স্লট</strong> ও <strong>{slots.growth}টি Growth স্লট!</strong></span>
           <span className="inline-flex items-center gap-1 bg-emerald-900 border border-emerald-700 text-emerald-200 px-2.5 py-0.5 rounded-md font-mono text-xs">
             <Clock className="w-3 h-3 text-emerald-400" />
             {String(timeLeft.days).padStart(2, '0')}d : {String(timeLeft.hours).padStart(2, '0')}h : {String(timeLeft.minutes).padStart(2, '0')}m : {String(timeLeft.seconds).padStart(2, '0')}s
