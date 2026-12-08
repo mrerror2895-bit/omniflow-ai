@@ -1,9 +1,11 @@
 'use client';
-import { useState, useEffect, use } from 'react';
+import { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import { supabase } from '../../../lib/supabase';
 
-export default function PublicShopPage({ params }) {
-  const { userId } = use(params);
+export default function PublicShopPage() {
+  const params = useParams();
+  const userId = params?.userId;
   const [shop, setShop] = useState({ shop_name: 'AI শপ অ্যাসিস্ট্যান্ট', shop_phone: '', delivery_inside: 70, delivery_outside: 130 });
   const [products, setProducts] = useState([]);
   const [view, setView] = useState('chat'); // 'chat' | 'catalog' | 'order'
@@ -15,6 +17,7 @@ export default function PublicShopPage({ params }) {
   const [order, setOrder] = useState({ name: '', phone: '', address: '', productId: '', qty: 1, area: 'inside' });
 
   useEffect(() => {
+    if (!userId) return;
     async function loadShopData() {
       const [{ data: shopData }, { data: prodData }] = await Promise.all([
         supabase.from('profiles').select('shop_name, shop_phone, delivery_inside, delivery_outside').eq('id', userId).maybeSingle(),
@@ -28,6 +31,7 @@ export default function PublicShopPage({ params }) {
     }
     loadShopData();
   }, [userId]);
+  
 
   async function sendMessage(e) {
     e.preventDefault();
