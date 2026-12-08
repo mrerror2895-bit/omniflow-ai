@@ -105,6 +105,26 @@ export default function ProductsTab({ userId }) {
           {copied ? 'কপি হয়েছে!' : 'লিংক কপি করুন'}
         </button>
       </div>
+      {/* Website Embed Widget Code */}
+      <div className="bg-slate-900 text-white p-4 rounded-xl space-y-2">
+        <div className="flex justify-between items-center">
+          <h3 className="font-semibold text-xs text-emerald-400">ওয়েবসাইট এম্বেড চ্যাট উইজেট কোড (WordPress / Shopify)</h3>
+          <button
+            type="button"
+            onClick={() => {
+              const code = `<script src="${typeof window !== 'undefined' ? window.location.origin : ''}/api/widget?shopId=${userId}" async></script>`;
+              navigator.clipboard.writeText(code);
+              alert('উইজেট কোড কপি হয়েছে! আপনার ওয়েবসাইটের </body> ট্যাগের আগে পেস্ট করুন।');
+            }}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 rounded-lg text-xs font-medium"
+          >
+            কোড কপি করুন
+          </button>
+        </div>
+        <code className="block bg-slate-800 p-2.5 rounded-lg text-[11px] text-slate-300 overflow-x-auto">
+          {`<script src="${typeof window !== 'undefined' ? window.location.origin : ''}/api/widget?shopId=${userId}" async></script>`}
+        </code>
+      </div>
 
       {/* Shop Branding & Delivery Settings */}
       <form onSubmit={saveShopSettings} className="bg-white p-5 rounded-xl border border-gray-200 space-y-3">
