@@ -7,14 +7,8 @@ export default function LandingPage({ onGetStarted }) {
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
   useEffect(() => {
-    const getTargetDate = () => {
-      const now = new Date();
-      let year = now.getFullYear();
-      let target = new Date(`${year}-11-11T23:59:59+06:00`);
-      if (now > target) {
-        target = new Date(`${year + 1}-11-11T23:59:59+06:00`);
-      }
-      return target;
+        const getTargetDate = () => {
+      return new Date('2026-12-11T23:59:59+06:00');
     };
 
     const targetDate = getTargetDate();
