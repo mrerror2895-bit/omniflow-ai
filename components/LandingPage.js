@@ -171,7 +171,7 @@ export default function LandingPage({ onGetStarted }) {
               <p className="text-xs text-slate-500 mt-2">দিনে মাত্র সাড়ে ৩ টাকায় পুরো দোকানের হিসাব</p>
               <ul className="mt-6 space-y-3 text-sm text-slate-700">
                     <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> আনলিমিটেড অর্ডার ও PDF ইনভয়েস</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> আনলিমিটেড Gemini AI অটো-রিপ্লাই</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> ১৫,০০০ Gemini AI অটো-রিপ্লাই ক্রেডিট</li>  
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> প্রোডাক্ট ক্যাটালগ ও স্টক ম্যানেজমেন্ট</li>
               </ul>
             </div>
