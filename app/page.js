@@ -168,7 +168,14 @@ export default function OmniFlowDashboard() {
           </div>
           <p className="text-slate-500 text-sm mb-6">
             {isSignUp ? 'আপনার ফ্রি শপ অ্যাকাউন্ট তৈরি করুন' : 'আপনার ড্যাশবোর্ডে লগইন করুন'}
-          </p>
+          </p>     
+             {new Date() < new Date('2026-12-12T23:59:59+06:00') && (
+            <div className="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-2">
+              <span>🎉</span>
+              <span>১২.১২ স্পেশাল: আজই ফ্রি অ্যাকাউন্ট খুললে পাচ্ছেন ১,২১২টি ফ্রি AI রিপ্লাই ক্রেডিট!</span>
+            </div>
+          )}
+  
           <form onSubmit={handleAuth} className="space-y-4">
             <input
               type="email"
