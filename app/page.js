@@ -148,7 +148,55 @@ export default function OmniFlowDashboard() {
     await supabase.from('orders').update({ status: newStatus }).eq('id', id);
     fetchAllData();
   }
+  const [sendingCourier, setSendingCourier] = useState(null);
 
+  async function sendToSteadfast(orderId) {
+    setSendingCourier(orderId);
+    try {
+      const res = await fetch('/api/steadfast', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId, userId: user.id })
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert('✅ Steadfast কুরিয়ারে পার্সেল বুকিং সফল হয়েছে! Tracking Code: ' + data.tracking_code);
+        fetchAllData();
+      } else {
+        alert('❌ ' + (data.error || 'কুরিয়ার বুকিং ব্যর্থ হয়েছে।'));
+      }
+    } catch (err) {
+      alert('❌ নেটওয়ার্ক সমস্যা: ' + err.message);
+    }
+    setSendingCourier(null);
+  }
+
+  function downloadOrdersCSV() {
+    if (!orders || orders.length === 0) {
+      alert('ডাউনলোড করার মতো কোনো অর্ডার নেই।');
+      return;
+    }
+    const headers = ['Order Number', 'Customer Name', 'Phone', 'Address', 'Items', 'Total Amount', 'Status', 'Tracking Code'];
+    const rows = orders.map((o) => [
+      o.order_number || '',
+      `"${(o.customer_name || '').replace(/"/g, '""')}"`,
+      o.customer_phone || '',
+      `"${(o.customer_address || '').replace(/"/g, '""')}"`,
+      `"${(o.items?.[0]?.name || '')} (x${o.items?.[0]?.qty || 1})"`,
+      o.total_amount || 0,
+      o.status || 'Pending',
+      o.tracking_code || ''
+    ]);
+    const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `OmniFlow_Orders_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+        }
+          
   if (!user && !showAuth) {
     return <LandingPage onGetStarted={() => setShowAuth(true)} />;
   }
@@ -392,41 +440,74 @@ export default function OmniFlowDashboard() {
               </button>
             </form>
 
-            <div className="space-y-3">
-              {orders.map((ord) => (
-                <div key={ord.id} className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col md:flex-row justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-emerald-700">{ord.order_number}</span>
-                      <span className="text-sm font-semibold text-slate-800">• {ord.customer_name}</span>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-1">
-                      {ord.items?.[0]?.name} (x{ord.items?.[0]?.qty}) — <strong className="text-slate-800">BDT {ord.total_amount}</strong>
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={ord.status}
-                      onChange={(e) => updateOrderStatus(ord.id, e.target.value)}
-                      className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 font-medium"
-                    >
-                      <option>Pending</option>
-                      <option>Processing</option>
-                      <option>Shipped</option>
-                      <option>Delivered</option>
-                    </select>
-                    <button
-                      onClick={() => generateInvoicePDF(ord)}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1 font-medium"
-                    >
-                      <FileText className="w-3.5 h-3.5" /> PDF Invoice
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+                      <div className="flex justify-between items-center">
+            <h3 className="font-bold text-slate-800 text-sm">সকল অর্ডার তালিকা ({orders.length})</h3>
+            <button
+              onClick={downloadOrdersCSV}
+              className="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition"
+            >
+              📥 Download Excel (CSV)
+            </button>
           </div>
-        )}
+
+          <div className="space-y-3">
+            {orders.map((ord) => (
+              <div key={ord.id} className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono text-xs font-bold text-emerald-700">{ord.order_number}</span>
+                    <span className="text-sm font-semibold text-slate-800">{ord.customer_name}</span>
+                    {ord.tracking_code && (
+                      <span className="bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-mono font-bold px-2 py-0.5 rounded-md">
+                        🚚 SF: {ord.tracking_code}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {ord.items?.[0]?.name} (x{ord.items?.[0]?.qty}) — <strong className="text-slate-700">৳{ord.total_amount}</strong>
+                  </p>
+                  {(ord.customer_phone || ord.customer_address) && (
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      📞 {ord.customer_phone} {ord.customer_address ? `| 📍 ${ord.customer_address}` : ''}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <select
+                    value={ord.status}
+                    onChange={(e) => updateOrderStatus(ord.id, e.target.value)}
+                    className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white font-medium"
+                  >
+                    <option>Pending</option>
+                    <option>Processing</option>
+                    <option>Shipped</option>
+                    <option>Delivered</option>
+                  </select>
+
+                  {!ord.tracking_code && (
+                    <button
+                      onClick={() => sendToSteadfast(ord.id)}
+                      disabled={sendingCourier === ord.id}
+                      className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition disabled:opacity-60"
+                    >
+                      {sendingCourier === ord.id ? 'বুকিং হচ্ছে...' : '🚚 Send to Steadfast'}
+                    </button>
+                  )}
+
+                  <button
+                    onClick={() => generateInvoicePDF(ord)}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1 transition"
+                  >
+                    <FileText className="w-3.5 h-3.5" /> PDF Invoice
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
 
         {activeTab === 'analytics' && (
           <div className="space-y-6">
