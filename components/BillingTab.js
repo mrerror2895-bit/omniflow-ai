@@ -66,7 +66,7 @@ export default function BillingTab({ user }) {
 
     if (req.plan === 'lifetime_1212' || req.plan === 'lifetime_1111') {
       newCredits = 999999;
-      newPlan = 'Lifetime Pro';
+      newPlan = 'Lifetime (12.12)';
     } else if (req.plan === 'pro_599') {
       newCredits = 50000;
       newPlan = 'Business Pro';
