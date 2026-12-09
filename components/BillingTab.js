@@ -2,16 +2,19 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 
+const OFFER_END_TIME = new Date('2026-12-12T23:59:59+06:00').getTime();
+
 export default function BillingTab({ user }) {
+  const isOfferActive = Date.now() < OFFER_END_TIME;
+
   const [profile, setProfile] = useState(null);
   const [requests, setRequests] = useState([]);
-  const [plan, setPlan] = useState('growth_111');
+  const [plan, setPlan] = useState(isOfferActive ? 'growth_121' : 'growth_299');
   const [method, setMethod] = useState('bKash');
   const [sender, setSender] = useState('');
   const [trxId, setTrxId] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // আপনার পার্সোনাল বা মার্চেন্ট নম্বরটি এখানে বসান
   const PAYMENT_NUMBER = '01568968291';
 
   useEffect(() => {
@@ -32,7 +35,11 @@ export default function BillingTab({ user }) {
   async function handleSubmit(e) {
     e.preventDefault();
     setLoading(true);
-    const amount = plan === 'growth_111' ? 111 : 1111;
+
+    let amount = 299;
+    if (plan === 'growth_121') amount = 121;
+    else if (plan === 'lifetime_1212') amount = 1212;
+    else if (plan === 'pro_599') amount = 599;
 
     const { error } = await supabase.from('subscriptions').insert([{
       user_id: user.id,
@@ -54,8 +61,19 @@ export default function BillingTab({ user }) {
   }
 
   async function handleApprove(req) {
-    const newCredits = req.plan === 'lifetime_1111' ? 999999 : 15000;
-    const newPlan = req.plan === 'lifetime_1111' ? 'Lifetime Pro' : 'Growth (11.11)';
+    let newCredits = 15000;
+    let newPlan = 'Growth';
+
+    if (req.plan === 'lifetime_1212' || req.plan === 'lifetime_1111') {
+      newCredits = 999999;
+      newPlan = 'Lifetime Pro';
+    } else if (req.plan === 'pro_599') {
+      newCredits = 50000;
+      newPlan = 'Business Pro';
+    } else if (req.plan === 'growth_121' || req.plan === 'growth_111') {
+      newCredits = 15000;
+      newPlan = 'Growth (12.12)';
+    }
 
     await supabase.from('subscriptions').update({ status: 'approved' }).eq('id', req.id);
     await supabase.from('profiles').update({ plan: newPlan, ai_credits: newCredits }).eq('id', req.user_id);
@@ -64,21 +82,34 @@ export default function BillingTab({ user }) {
     loadBillingData();
   }
 
+  function getPlanDisplayName(planKey) {
+    if (planKey === 'lifetime_1212') return 'Lifetime (৳১,২১২)';
+    if (planKey === 'lifetime_1111') return 'Lifetime (৳১,১১১)';
+    if (planKey === 'growth_121') return 'Growth (৳১২১)';
+    if (planKey === 'growth_111') return 'Growth (৳১১১)';
+    if (planKey === 'pro_599') return 'Business Pro (৳৫৯৯)';
+    return 'Growth (৳২৯৯)';
+  }
+
   return (
     <div className="space-y-6">
       <div className="bg-emerald-600 text-white p-5 rounded-2xl flex justify-between items-center">
         <div>
           <p className="text-xs text-emerald-100 uppercase font-semibold">বর্তমান প্ল্যান</p>
-          <h2 className="text-xl font-bold mt-0.5">{profile?.plan?.toUpperCase() || 'FREE (11.11)'}</h2>
+          <h2 className="text-xl font-bold mt-0.5">
+            {profile?.plan?.toUpperCase() || (isOfferActive ? 'FREE (12.12)' : 'FREE')}
+          </h2>
         </div>
         <div className="text-right">
           <p className="text-xs text-emerald-100 uppercase font-semibold">অবশিষ্ট AI ক্রেডিট</p>
-          <h2 className="text-2xl font-extrabold mt-0.5">{profile?.ai_credits ?? 1111}</h2>
+          <h2 className="text-2xl font-extrabold mt-0.5">{profile?.ai_credits ?? 1212}</h2>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
-        <h3 className="font-bold text-slate-800 text-base">১১.১১ স্পেশাল অফার আনলক করুন</h3>
+        <h3 className="font-bold text-slate-800 text-base">
+          {isOfferActive ? '১২.১২ স্পেশাল অফার আনলক করুন' : 'মাসিক সাবস্ক্রিপশন আনলক করুন'}
+        </h3>
         
         <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs text-amber-900 space-y-1">
           <p className="font-bold">পেমেন্ট নির্দেশনা (Send Money / Payment):</p>
@@ -92,8 +123,17 @@ export default function BillingTab({ user }) {
             onChange={(e) => setPlan(e.target.value)}
             className="border border-slate-200 p-2.5 rounded-xl text-sm bg-white"
           >
-            <option value="growth_111">Growth Plan - ৳১১১/মাস (১৫,০০০ ক্রেডিট)</option>
-            <option value="lifetime_1111">Lifetime Deal - ৳১,১১১ এককালীন (আনলিমিটেড)</option>
+            {isOfferActive ? (
+              <>
+                <option value="growth_121">Growth Plan - ৳১২১/মাস (১৫,০০০ ক্রেডিট)</option>
+                <option value="lifetime_1212">Lifetime Deal - ৳১,২১২ এককালীন (আনলিমিটেড)</option>
+              </>
+            ) : (
+              <>
+                <option value="growth_299">Growth Plan - ৳২৯৯/মাস (১৫,০০০ ক্রেডিট)</option>
+                <option value="pro_599">Business Pro - ৳৫৯৯/মাস (৫০,০০০ ক্রেডিট)</option>
+              </>
+            )}
           </select>
 
           <select
@@ -140,7 +180,7 @@ export default function BillingTab({ user }) {
             <div key={r.id} className="p-4 flex flex-col sm:flex-row justify-between sm:items-center gap-2">
               <div>
                 <p className="text-sm font-bold text-slate-800">
-                  {r.plan === 'lifetime_1111' ? 'Lifetime (৳১,১১১)' : 'Growth (৳১১১)'} — {r.payment_method}
+                  {getPlanDisplayName(r.plan)} — {r.payment_method}
                 </p>
                 <p className="text-xs text-slate-500">
                   TrxID: <span className="font-mono font-bold text-slate-700">{r.trx_id}</span> | নম্বর: {r.sender_number}
@@ -174,4 +214,4 @@ export default function BillingTab({ user }) {
     </div>
   );
     }
-      
+              
