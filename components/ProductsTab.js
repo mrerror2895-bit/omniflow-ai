@@ -4,7 +4,14 @@ import { supabase } from '../lib/supabase';
 
 export default function ProductsTab({ userId }) {
   const [products, setProducts] = useState([]);
-  const [shop, setShop] = useState({ shop_name: '', shop_phone: '', delivery_inside: 70, delivery_outside: 130 });
+  const [shop, setShop] = useState({
+    shop_name: '',
+    shop_phone: '',
+    delivery_inside: 70,
+    delivery_outside: 130,
+    steadfast_api_key: '',
+    steadfast_secret_key: ''
+  });
   const [form, setForm] = useState({ name: '', price: '', stock: '', image_url: '', description: '' });
   const [loading, setLoading] = useState(false);
   const [savingShop, setSavingShop] = useState(false);
@@ -25,7 +32,7 @@ export default function ProductsTab({ userId }) {
     try {
       const { data } = await supabase
         .from('profiles')
-        .select('shop_name, shop_phone, delivery_inside, delivery_outside')
+        .select('shop_name, shop_phone, delivery_inside, delivery_outside, steadfast_api_key, steadfast_secret_key')
         .eq('id', userId)
         .maybeSingle();
       if (data) {
@@ -33,7 +40,9 @@ export default function ProductsTab({ userId }) {
           shop_name: data.shop_name || '',
           shop_phone: data.shop_phone || '',
           delivery_inside: data.delivery_inside ?? 70,
-          delivery_outside: data.delivery_outside ?? 130
+          delivery_outside: data.delivery_outside ?? 130,
+          steadfast_api_key: data.steadfast_api_key || '',
+          steadfast_secret_key: data.steadfast_secret_key || ''
         });
       }
     } catch (e) {}
@@ -46,10 +55,12 @@ export default function ProductsTab({ userId }) {
       shop_name: shop.shop_name,
       shop_phone: shop.shop_phone,
       delivery_inside: Number(shop.delivery_inside || 0),
-      delivery_outside: Number(shop.delivery_outside || 0)
+      delivery_outside: Number(shop.delivery_outside || 0),
+      steadfast_api_key: shop.steadfast_api_key.trim(),
+      steadfast_secret_key: shop.steadfast_secret_key.trim()
     }).eq('id', userId);
     setSavingShop(false);
-    alert('শপ সেটিংস সেভ হয়েছে!');
+    alert('শপ ও কুরিয়ার সেটিংস সেভ হয়েছে!');
   }
 
   async function fetchProducts() {
@@ -93,9 +104,13 @@ export default function ProductsTab({ userId }) {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  return (
+  const preventEnterSubmit = (e) => {
+    if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+    }
+  };
+        return (
     <div className="space-y-6">
-      {/* Public Shop Link Box */}
       <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-xl flex flex-col sm:flex-row justify-between items-center gap-3">
         <div>
           <h3 className="font-semibold text-emerald-900 text-sm">আপনার পাবলিক AI শপ লিংক</h3>
@@ -105,7 +120,7 @@ export default function ProductsTab({ userId }) {
           {copied ? 'কপি হয়েছে!' : 'লিংক কপি করুন'}
         </button>
       </div>
-      {/* Website Embed Widget Code */}
+
       <div className="bg-slate-900 text-white p-4 rounded-xl space-y-2">
         <div className="flex justify-between items-center">
           <h3 className="font-semibold text-xs text-emerald-400">ওয়েবসাইট এম্বেড চ্যাট উইজেট কোড (WordPress / Shopify)</h3>
@@ -126,9 +141,8 @@ export default function ProductsTab({ userId }) {
         </code>
       </div>
 
-      {/* Shop Branding & Delivery Settings */}
-      <form onSubmit={saveShopSettings} className="bg-white p-5 rounded-xl border border-gray-200 space-y-3">
-        <h3 className="font-bold text-gray-800 text-sm">শপ ব্র্যান্ডিং ও ডেলিভারি চার্জ সেটিংস</h3>
+      <form onSubmit={saveShopSettings} onKeyDown={preventEnterSubmit} className="bg-white p-5 rounded-xl border border-gray-200 space-y-3">
+        <h3 className="font-bold text-gray-800 text-sm">শপ ব্র্যান্ডিং, ডেলিভারি ও Steadfast কুরিয়ার সেটিংস</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input
             required
@@ -158,27 +172,46 @@ export default function ProductsTab({ userId }) {
             className="border p-2.5 rounded-lg text-sm"
           />
         </div>
-        <button disabled={savingShop} className="bg-slate-800 text-white px-4 py-2 rounded-lg text-xs font-semibold">
-          {savingShop ? 'সেভ হচ্ছে...' : 'শপ তথ্য সেভ করুন'}
+
+        <div className="pt-2 border-t border-gray-100">
+          <p className="text-xs font-semibold text-slate-600 mb-1">Steadfast Courier API ইন্টিগ্রেশন (ঐচ্ছিক — ১-ক্লিক পার্সেল বুকিংয়ের জন্য)</p>
+          <p className="text-[11px] text-slate-400 mb-2">আপনার API Key সম্পূর্ণ সুরক্ষিত এবং শুধুমাত্র আপনার অর্ডার কুরিয়ারে পাঠানোর কাজেই ব্যবহৃত হয়।</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input
+              placeholder="Steadfast API Key"
+              value={shop.steadfast_api_key}
+              onChange={(e) => setShop({ ...shop, steadfast_api_key: e.target.value })}
+              className="border p-2.5 rounded-lg text-sm font-mono"
+            />
+            <input
+              type="password"
+              placeholder="Steadfast Secret Key"
+              value={shop.steadfast_secret_key}
+              onChange={(e) => setShop({ ...shop, steadfast_secret_key: e.target.value })}
+              className="border p-2.5 rounded-lg text-sm font-mono"
+            />
+          </div>
+        </div>
+
+        <button type="submit" disabled={savingShop} className="bg-slate-800 text-white px-4 py-2 rounded-lg text-xs font-semibold">
+          {savingShop ? 'সেভ হচ্ছে...' : 'শপ ও কুরিয়ার তথ্য সেভ করুন'}
         </button>
       </form>
 
-      {/* Add Product Form */}
-      <form onSubmit={handleAdd} className="bg-white p-5 rounded-xl border border-gray-200 space-y-3">
+      <form onSubmit={handleAdd} onKeyDown={preventEnterSubmit} className="bg-white p-5 rounded-xl border border-gray-200 space-y-3">
         <h3 className="font-bold text-gray-800 text-sm">নতুন পণ্য যোগ করুন</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <input required placeholder="পণ্যের নাম" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="border p-2.5 rounded-lg text-sm" />
           <input required type="number" placeholder="দাম (BDT)" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="border p-2.5 rounded-lg text-sm" />
           <input required type="number" placeholder="স্টক সংখ্যা" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="border p-2.5 rounded-lg text-sm" />
         </div>
-        <input placeholder="পণ্যের ছবির লিংক / Image URL (ঐচ্ছিক)" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} className="border p-2.5 rounded-lg text-sm w-full" />
+        <input placeholder="পণ্যের ছবির সরাসরি লিংক / Direct Image URL (ঐচ্ছিক)" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} className="border p-2.5 rounded-lg text-sm w-full" />
         <textarea placeholder="পণ্যের সংক্ষিপ্ত বিবরণ" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="border p-2.5 rounded-lg text-sm w-full" rows="2" />
-        <button disabled={loading} className="bg-emerald-600 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
+        <button type="submit" disabled={loading} className="bg-emerald-600 text-white px-5 py-2.5 rounded-lg text-sm font-medium">
           {loading ? 'সেভ হচ্ছে...' : 'পণ্য সেভ করুন'}
         </button>
       </form>
 
-      {/* Product List */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div className="p-4 border-b font-bold text-gray-800 text-sm">পণ্য তালিকা ({products.length})</div>
         <div className="divide-y">
@@ -200,5 +233,5 @@ export default function ProductsTab({ userId }) {
       </div>
     </div>
   );
-          }
-    
+      }
+        
