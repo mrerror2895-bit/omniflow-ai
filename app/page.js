@@ -22,6 +22,7 @@ export default function OmniFlowDashboard() {
   const [activeTab, setActiveTab] = useState('crm');
   const [customers, setCustomers] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [shopName, setShopName] = useState('');
 
   const [custName, setCustName] = useState('');
   const [custPhone, setCustPhone] = useState('');
@@ -60,6 +61,12 @@ export default function OmniFlowDashboard() {
       .select('*')
       .order('created_at', { ascending: false });
     if (ordData) setOrders(ordData);
+        const { data: { user: currUser } } = await supabase.auth.getUser();
+    if (currUser) {
+      const { data: prof } = await supabase.from('profiles').select('shop_name').eq('id', currUser.id).maybeSingle();
+      if (prof?.shop_name) setShopName(prof.shop_name);
+    }
+      
   }
 
   async function handleAuth(e) {
@@ -496,7 +503,7 @@ export default function OmniFlowDashboard() {
                   )}
 
                   <button
-                    onClick={() => generateInvoicePDF(ord, profile?.shop_name)}
+                    onClick={() => generateInvoicePDF(ord, shopName)}
                     className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1 transition"
                   >
                     <FileText className="w-3.5 h-3.5" /> PDF Invoice
