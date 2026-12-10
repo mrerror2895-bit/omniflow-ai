@@ -496,7 +496,7 @@ export default function OmniFlowDashboard() {
                   )}
 
                   <button
-                    onClick={() => generateInvoicePDF(ord)}
+                    onClick={() => generateInvoicePDF(ord, profile?.shop_name)}
                     className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1 transition"
                   >
                     <FileText className="w-3.5 h-3.5" /> PDF Invoice
