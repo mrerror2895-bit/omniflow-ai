@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 
-export function generateInvoicePDF(order) {
+export function generateInvoicePDF(order, shopName) {
   const doc = new jsPDF();
 
   // Brand Header
@@ -8,7 +8,7 @@ export function generateInvoicePDF(order) {
   doc.rect(0, 0, 210, 35, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(22);
-  doc.text('OmniFlow AI', 15, 22);
+  doc.text(shopName || 'OmniFlow AI', 15, 22);
   doc.setFontSize(11);
   doc.text('OFFICIAL INVOICE', 155, 22);
 
